@@ -2,7 +2,7 @@
 
 A modern web application for **real-time monitoring, hardware telemetry, and fleet operations** of TTLOCK Smart Locks and WiFi Gateways. Features real-time lockbox statuses, unlock logs, interactive gateway topology mapping, offline passcode generation, remote unlocking, and client-side hardware diagnostics PDF export.
 
-[![Version](https://img.shields.io/badge/Version-1.3.3-emerald.svg)](CHANGELOG.md)
+[![Version](https://img.shields.io/badge/Version-1.4.0-emerald.svg)](CHANGELOG.md)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Docker](https://img.shields.io/badge/Docker-Ready-2496ED?logo=docker&logoColor=white)](docker-compose.yml)
 [![GHCR Backend](https://img.shields.io/badge/GHCR-Backend-2088FF?logo=github&logoColor=white)](https://github.com/helmipradita/ttlock-dashboard/pkgs/container/ttlock-backend)
@@ -87,6 +87,7 @@ Ideal for operators running the dashboard directly on local workstations or prod
          - TTLOCK_CLIENT_SECRET=your_client_secret
          - TTLOCK_USERNAME=your_ttlock_email@example.com
          - TTLOCK_PASSWORD_MD5=your_md5_password
+         - TTLOCK_API_BASE_URL=https://api.sciener.com
        volumes:
          - ./data:/app/data
        restart: unless-stopped
@@ -127,14 +128,14 @@ make setup
 # 3. Launch application services
 make up
 
-# Or use standard docker compose:
-# docker compose up -d --build
+# Or use standard docker compose (requires --env-file for WEB_PORT):
+# docker compose --env-file backend/.env up -d --build
 
 # 4. Open dashboard
 # http://localhost:5757
 ```
 
-> **Tip — Changing Host Port:** The web dashboard defaults to port `5757` (`http://localhost:5757`). To use another host port, update the `ports:` line in `docker-compose.yml` (e.g. change `"5757:80"` to `"8080:80"`).
+> **Tip — Changing Host Port:** The web dashboard defaults to port `5757` (`http://localhost:5757`). To use another host port, update `WEB_PORT` in `backend/.env` (e.g. `WEB_PORT=8080`).
 
 > **Makefile Shortcuts:** Use `make help` to inspect available automation targets (`make up`, `make down`, `make logs`, `make rebuild`, `make test`). You **do not need** to execute `npm run build` locally on the host; Docker handles compilation via multi-stage builds.
 
@@ -164,7 +165,9 @@ Detailed operational guides and technical specifications are available in the `d
 | `GET` | `/api/locks/:lockId` | Retrieve technical specifications for a single lockbox |
 | `GET` | `/api/locks/:lockId/records` | Retrieve paginated unlock record history |
 | `GET` | `/api/locks/:lockId/gateway` | Retrieve connected gateway details and signal strength |
-| `POST` | `/api/locks/:lockId/passcode` | **Generate algorithmic offline One-Time Passcode (valid 6 hours)** |
+| `POST` | `/api/locks/:lockId/passcode` | **Generate passcode (One-Time 6h, Permanent, or Timed via `type`)** |
+| `GET` | `/api/locks/:lockId/passcodes` | Retrieve stored passcodes for a lock |
+| `DELETE` | `/api/locks/:lockId/passcodes/:passcodeId` | Delete a stored passcode (`DELETE` via TTLOCK API & SQLite) |
 | `POST` | `/api/locks/:lockId/unlock` | **Dispatch remote unlock command via connected WiFi Gateway** |
 | `GET` | `/api/gateways` | Retrieve list of all registered gateways |
 | `GET` | `/api/gateways/:gatewayId/topology` | Retrieve Gateway $\leftrightarrow$ Lockbox topology (cached for 30 seconds) |
@@ -172,6 +175,7 @@ Detailed operational guides and technical specifications are available in the `d
 | `POST` | `/api/telemetry/snapshot` | Save immediate fleet telemetry snapshot to persistent SQLite database |
 | `GET` | `/api/telemetry/fluctuations` | Aggregated historical signal variance analytics ($\Delta\text{ RSSI}$) |
 | `GET` | `/api/telemetry/timeline` | Chronological timeseries snapshots filtered by gateway and date |
+| `GET` | `/api/telemetry/history` | Retrieve paginated SQLite telemetry history for a lock or gateway |
 | `GET` | `/api/telemetry/export` | Export raw SQLite historical snapshots to CSV (supports ?gatewayId & ?date) |
 
 ---
